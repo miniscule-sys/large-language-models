@@ -13,7 +13,8 @@ Contains popular LLM model core architectures and techniques in *Google_Colab* n
 * Deep-Network Residual Scaling Initialization, to avoid model drifting during scaling.  
 * *min-p* and *temp* scaling for autoregressive decoding.  
 * Can be trained and used in both **Windows** and **Linux** based environments, bypassing certain FlashAttention and Linux ONLY requirement bottlenecks.  
-* Kimi's **Delta Attention** with chunkwise parallelized formulation
+* Kimi's **Delta Attention** with chunkwise parallelized formulation 
+* **Grouped-Query-Attention** with Sliding window and Attention Sink. 
 
 
 ## Models  
@@ -117,12 +118,12 @@ This model contains a cross-platform compatible implementaion of Kimi's DeltaNet
 
 __Architecture Design__  
 
-![alt text](assets/MimiKoKo_D1.png) ![alt text](assets/MimiKoKoD1_decoder.png)  
-: **Model and Decoder Block**  
+![alt text](assets/MimiKoKo_D1.png)  
 
+![alt text](assets/MimiKoKoD1_decoder.png)  
 
 ![alt text](assets/KDA_core.png)  
-: **Kimi Delta Attention Core (KDA)**  
+
 
 ### MimiKoKo-M2 (GQA + Sliding window, with attention sink)  
 
@@ -143,11 +144,18 @@ Instead of relying solely on fused SDPA/FlashAttention kernels, it computes boun
 __Architecture Design__  
 
 ![alt text](assets/GQA-SW_wAttentionSink.jpeg) 
-: **GQA attention block**  
 
 ![alt text](assets/GQSWA_model.jpeg) 
-: **M2 model**  
 
+
+-------------------  
+
+### GQA vs MHA (training on Text+Code+Math)  
+
+![alt text](assets/GQA_vs_MHA.png)  
+
+
+-------------------
 
 ## 🧠 Inference  
 
