@@ -118,11 +118,35 @@ This model contains a cross-platform compatible implementaion of Kimi's DeltaNet
 __Architecture Design__  
 
 ![alt text](assets/MimiKoKo_D1.png) ![alt text](assets/MimiKoKoD1_decoder.png)  
-: *Model and Decoder Block*  
+: **Model and Decoder Block**  
 
 
 ![alt text](assets/KDA_core.png)  
-: Kimi Delta Attention Core (KDA)  
+: **Kimi Delta Attention Core (KDA)**  
+
+### MimiKoKo-M2 (GQA + Sliding window, with attention sink)  
+
+__M2__ is a pre-norm, causal language model that pairs **Grouped Query Attention** (GQA) with ***sink-aware sliding-window*** local attention, YaRN-extended RoPE with magnitude scaling, QK RMSNorm and SwiGLU feed-forward blocks, backed by a per-layer *sink + ring-buffer KV cache*.  
+
+It maintains cross-platform training nature of previous MimiKoKo model family.  
+
+* __Bounded Sink + Circular Ring KV Cache (LayerKVCache / KVCache)__: Permanently retains initial sink K/V slots while overwriting non-sink K/V entries in a fixed-size circular ring buffer, updating the cache only after attention runs to prevent current-chunk leakage.  
+* `LayerKVCache` explicitly separates permanent prefix sinks from a circular recent buffer with strict next_position and stream-reset safeguards. This deals with the standard Sliding-window GQA issue where it often either drops early context completely (hurting long-stream stability/perplexity) or relies on dense/unbounded caches.  
+* (***Highlight***) __Chunked Local Attention with Pure-PyTorch GQA__  
+Instead of relying solely on fused SDPA/FlashAttention kernels, it computes bounded query/key chunks using explicit grouped head reshaping. Even with a sliding window, computing attention all at once for a large batch of queries creates a big temporary grid of scores `(queries × keys)`. This local chunking, breaks that work into smaller bites:
+    - To keep memory spikes low. 
+    - Only grabbing the keys for those queries which are actually needed.  
+    - Makes GQA head grouping cheaper per step. 
+    - Tune speed vs. memory. 
+
+
+__Architecture Design__  
+
+![alt text](assets/GQA-SW_wAttentionSink.jpeg) 
+: **GQA attention block**  
+
+![alt text](assets/GQSWA_model.jpeg) 
+: **M2 model**  
 
 
 ## 🧠 Inference  
@@ -237,7 +261,7 @@ Fastest inference time was for Dense variant with kv-cache ON.
 
 ---
 
-## 📊 Performance & Resource Utilization Benchmark  
+## 📊 Performance & Resource Utilization Benchmark (MHA vs MLA)  
 
 A comprehensive comparison of Multi-Head Attention (MHA) vs. Multi-Head Latent Attention (MLA) architectures under both Dense and Mixture of Experts (MoE) configurations.
 
