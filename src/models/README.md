@@ -27,17 +27,9 @@ It has Dense FeedForward Network too, which can use either *SwiGLU* or *GELU* ac
 
 __🏗️ Architecture Design__  
 
-```
-[Token Input] -> [Embedding + RoPE] -> [Multi-Head Attention] -> [MoE Gate Router]
-                                                                        |
-                                                 --------------------------------
-                                                |               |                |
-                                            [Expert 1]      [Expert 2]   ... [Expert N]
-                                                |               |                |
-                                                 --------------------------------
-                                                                |
-                                                           [RMSNorm] -> [Token Prediction Output]
-```  
+#### MHA Attention  
+
+![alt text](assets/MixGPT-Attention.png)  
 
 
 The model integrates RoPE and YaRN scaling. So if `scale_factor` is 1, it uses RoPE, otherwise YaRN scaling.  
@@ -61,45 +53,28 @@ DeepSeek-V2 MLA architecture for Single GPU usage. It can use either Dense or Mo
 __🏗️ Architecture Design__  
  
 
-__Attention Topology__  
+#### MLA architecture  
 
-![alt text](assets/image.png)  
+![alt text](assets/MLA-overall.png)
+
+________________ 
+
+#### SparseMoE  
+
+![alt text](assets/Sparse-MoE.png)  
+
+#### MoE Expert  
+
+![alt text](assets/MoE-Expert.png)  
+
+________________ 
+
+### M1 Decoder layer  
+
+![alt text](<assets/Decoder Layer.png>)
 
 
-__Model Topology__  
-
-```text
-[Input Tokens]
-       │
-   [Embedding]
-       │
- ┌─────┴──────────────────────────────────┐
- │  Transformer Decoder Layer (x Layers)  │
- │                                        │
- │  ┌───────────[ RMSNorm ]────────────┐  │
- │  │                                  │  │
- │  │   Multi-Head Latent Attention   │  │
- │  │   - Low-Rank Compression        │  │
- │  │   - Weight Absorption Matrix    │  │
- │  └──────────────────────────────────┘  │
- │                  │                     │
- │            (Residual Add)              │
- │                  │                     │
- │  ┌───────────[ RMSNorm ]────────────┐  │
- │  │                                  │  │
- │  │     MoE Block / SwiGLU FFN       │  │
- │  │     - Top-K Expert Router        │  │
- │  │     - Token Indexing (No Pad)    │  │
- │  └──────────────────────────────────┘  │
- │                  │                     │
- │            (Residual Add)              │
- └──────────────────┬─────────────────────┘
-                    │
-              [ Final Norm ]
-                    │
-               [ LM Head ] ──> [ Output Logits ]
-```  
-
+__M1 and M2 architecture side-by-side__  
 
 ![alt text](assets/Architecture_dia_M1+M2.png)  
 
@@ -116,18 +91,20 @@ This model contains a cross-platform compatible implementaion of Kimi's DeltaNet
 * This KDA implementation is more expressive and uses a low rank adaptation for memory reduction.  
 
 
-__Architecture Design__  
+#### Delta-Attention architecture  
 
-![alt text](assets/MimiKoKo_D1.png)  
+![alt text](assets/Kimi-DeltaAttention.png)  
 
-![alt text](assets/MimiKoKoD1_decoder.png)  
+#### KDA Core  
 
-![alt text](assets/KDA_core.png)  
+![alt text](assets/KDA-Core.png)  
 
+
+____________________ 
 
 ### MimiKoKo-M2 (GQA + Sliding window, with attention sink)  
 
-__M2__ is a pre-norm, causal language model that pairs **Grouped Query Attention** (GQA) with ***sink-aware sliding-window*** local attention, YaRN-extended RoPE with magnitude scaling, QK RMSNorm and SwiGLU feed-forward blocks, backed by a per-layer *sink + ring-buffer KV cache*.  
+__M2__ is a pre-norm, causal language model that pairs **Grouped Query Attention** (GQA) with ***sink-aware sliding-window*** local attention, YaRN-extended RoPE with magnitude scaling, QK RMSNorm and SwiGLU feed-forward blocks, backed by a per-layer *sink + ring-buffer* KV cache. It is designed to retain a fixed-size *KV* memory while preserving access to the initial sink tokens and the most recent context.  
 
 It maintains cross-platform training nature of previous MimiKoKo model family.  
 
@@ -141,11 +118,27 @@ Instead of relying solely on fused SDPA/FlashAttention kernels, it computes boun
     - Tune speed vs. memory. 
 
 
-__Architecture Design__  
+#### Attention architecture  
 
-![alt text](assets/GQA-SW_wAttentionSink.jpeg) 
+(***Sink-aware causal sliding-window attention***)  
 
-![alt text](assets/GQSWA_model.jpeg) 
+![alt text](<assets/GQA-SW_AS attention arch.png>)
+
+______________________  
+
+#### Chunked Attention  
+
+![alt text](<assets/Chunked attention execution.png>)  
+
+#### KV-cache operation  
+
+![alt text](<assets/GQA-SW_AS KVcache.png>)  
+
+______________________ 
+
+**GQSWA Model**  
+
+![alt text](assets/M2-GQA_full_model.png)  
 
 
 -------------------  
