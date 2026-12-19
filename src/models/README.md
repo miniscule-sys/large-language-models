@@ -71,7 +71,7 @@ ________________
 
 ### M1 Decoder layer  
 
-![alt text](<assets/Decoder Layer.png>)
+![alt text](<assets/M1 Decoder Layer.png>)  
 
 
 __M1 and M2 architecture side-by-side__  
