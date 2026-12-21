@@ -2,7 +2,7 @@
 
 This work is an *ATTEMPT* to replicate SOTA LLMs. The source code is provided in a structured Jupyter Notebook, which can be converted into different modules easily.  
 
-Developed initially for research and exploration within Google Colab, the collection contains source code of popular LLM techniques and their production implementation as a full-fledged LLM.  
+Developed initially for research and exploration within Google Colab, the collection contains source code of popular LLM techniques and their inference for creating a Base autoregressive model.  
 
 
 ### Small Language Models as the Future:  
